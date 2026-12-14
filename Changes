@@ -1,6 +1,10 @@
 Revision history for Locale-Simple
 
 {{$NEXT}}
+  - Domain and language names such as __proto__, constructor and prototype
+    are ordinary names in the JavaScript package: loading translations no
+    longer changes Object.prototype or Object, and a msgid __proto__ is an
+    entry of its bundle.
   - The macOS arm64 binary is built on macOS 15 and checked on macOS 15
     and 26.
   - The scraper reads on after a call whose arguments do not parse, on
