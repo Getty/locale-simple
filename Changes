@@ -5,6 +5,10 @@ Revision history for Locale-Simple
     are ordinary names in the JavaScript package: loading translations no
     longer changes Object.prototype or Object, and a msgid __proto__ is an
     entry of its bundle.
+  - All six packages share one version series. A release publishes the
+    packages whose port changed since their last published version, at the
+    version of that release; an unchanged port keeps its number until its
+    next change.
   - The macOS arm64 binary is built on macOS 15 and checked on macOS 15
     and 26.
   - The scraper reads on after a call whose arguments do not parse, on

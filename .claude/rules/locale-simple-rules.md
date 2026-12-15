@@ -38,7 +38,8 @@ in detail: skill `locale-simple-core`.
 
 ## Release
 
-The six suites and `dzil build` are fine anytime. One release publishes six packages: CPAN
+The six suites and `dzil build` are fine anytime. One release publishes the ports that changed
+since their last published version, all on one version series: CPAN
 and PyPI from `dzil release`; npm and crates.io from CI on the tag push; Packagist and the
 Go proxy from the tag itself. Every upload and every tag push falls under the publish gate
 like the CPAN upload — an unauthorized tag push is an irreversible release. The pre-release

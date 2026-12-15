@@ -15,6 +15,15 @@ bundle drives the CPAN release, the Python bump and the Python upload; the npm
 and crates.io publishes happen asynchronously in CI after the tag push, Packagist
 and the Go module proxy pick the tag up themselves.
 
+**One version series, only changed ports.** All six packages share the Perl version
+(`0.201` → tag `v0.201.0`). A release publishes only the ports that changed since their
+last published version, and those carry this release's version; an unchanged port keeps
+its old number and jumps to the then-current one at its next change (PyPI 0.200 → 0.203).
+Go and Packagist read the git tag, so every tag is a version there. When only a non-Perl
+port changed, Getty sets the tag by hand and `$VERSION` moves one number on afterwards;
+Python is published only through `dzil release`. Details: `locale-simple-core`, "The
+release path".
+
 Project knowledge — layout, build and test commands, the release path, the
 scraper quirks, the house rules — lives in skill `locale-simple-core`.
 
