@@ -9,6 +9,9 @@ Revision history for Locale-Simple
     packages whose port changed since their last published version, at the
     version of that release; an unchanged port keeps its number until its
     next change.
+  - The tests pass on Windows: the perl code t/71 and t/23 hand to a child
+    perl holds no double quotes, and t/53 skips its symlink tests where a
+    link cannot be made.
   - The macOS arm64 binary is built on macOS 15 and checked on macOS 15
     and 26.
   - The scraper reads on after a call whose arguments do not parse, on

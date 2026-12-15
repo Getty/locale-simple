@@ -42,7 +42,7 @@ sub run_perl {
 my $usable = run_perl( <<'PERL' );
 use LocaleMessages;
 my ( $ok, $why ) = LocaleMessages::can_translate('de_DE');
-print $ok ? 1 : "0 $why";
+print $ok ? 1 : '0 ' . $why;
 PERL
 # Only the helper's own "0 <reason>" answer skips; anything else is a broken child.
 if ( defined $usable && $usable =~ /^0 (.*)/s ) {
@@ -59,7 +59,7 @@ use Locale::Simple;
 l_dir( shift );
 ltd('test');
 l_lang('de_DE');
-print join "\n", l('Hello'),
+print join chr(10), l('Hello'),
   ln( 'You have %d message', 'You have %d messages', 4 ),
   ln( 'You have %d message', 'You have %d messages', 1 );
 PERL

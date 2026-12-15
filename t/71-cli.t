@@ -228,7 +228,7 @@ ok exists decode_json($out)->{test}, 'bin/locale-simple po2json FILE still write
     my @candidates = qw( 0123456789abcdef deadbeef fedcba9876543210 a1b2c3d4e5f60718 1 2 3 );
     my ( %seen, @seeds );
     for my $seed (@candidates) {
-        my $order = $with_seed->( $seed, '-e', 'my %h = map { $_ => 1 } qw( msgid line file type domain msgctxt ); print join ",", keys %h' );
+        my $order = $with_seed->( $seed, '-e', 'my %h = map { $_ => 1 } qw( msgid line file type domain msgctxt ); print join q(,), keys %h' );
         # a probe that printed nothing (perl did not start, capture broke) is no order
         is join( ',', sort split /,/, $order ), 'domain,file,line,msgctxt,msgid,type', "the hash-order probe for seed $seed read back the six keys"
           or BAIL_OUT 'the hash-order probe printed no keys';
