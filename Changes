@@ -1,6 +1,6 @@
 Revision history for Locale-Simple
 
-{{$NEXT}}
+0.201     2026-12-15 05:54:11Z
   - Domain and language names such as __proto__, constructor and prototype
     are ordinary names in the JavaScript package: loading translations no
     longer changes Object.prototype or Object, and a msgid __proto__ is an
