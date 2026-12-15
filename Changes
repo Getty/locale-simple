@@ -12,6 +12,8 @@ Revision history for Locale-Simple
   - The tests pass on Windows: the perl code t/71 and t/23 hand to a child
     perl holds no double quotes, and t/53 skips its symlink tests where a
     link cannot be made.
+  - The Rust warning-counter test runs in its own test binary, so a parallel
+    test that warns on purpose no longer fails it on a busy machine.
   - The macOS arm64 binary is built on macOS 15 and checked on macOS 15
     and 26.
   - The scraper reads on after a call whose arguments do not parse, on
