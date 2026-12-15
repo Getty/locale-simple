@@ -7,7 +7,8 @@ use warnings;
 
 use Encode ();
 use Exporter 'import';
-use JSON::PP ();
+use JSON::MaybeXS ();
+use Path::Tiny qw( path );
 
 our @EXPORT_OK = qw( po2data data2json );
 
@@ -40,10 +41,8 @@ sub _unquote_all {
 
 sub _read_file {
     my ($path) = @_;
-    open my $fh, '<:raw', $path or die "Cannot read PO file $path: $!\n";
-    local $/;
-    my $raw = <$fh>;
-    close $fh;
+    my $raw = eval { path($path)->slurp_raw };
+    die "Cannot read PO file $path: $!\n" if $@;
     $raw = '' unless defined $raw;
     $raw =~ s/\A\xEF\xBB\xBF//;
     my $text = eval { Encode::decode( 'UTF-8', $raw, Encode::FB_CROAK() ) };
@@ -159,7 +158,7 @@ sub po2data {
 
 sub data2json {
     my ( $data, %opt ) = @_;
-    my $json = JSON::PP->new->canonical->utf8;
+    my $json = JSON::MaybeXS->new->canonical->convert_blessed->utf8;
     $json->pretty if $opt{pretty};
     my $out = $json->encode($data);
     $out =~ s/\n\z//;

@@ -8,6 +8,7 @@ use Exporter 'import';
 use Locale::TextDomain 1.23 (); # to ensure we get the right version of gettext_dumb
 use Locale::gettext_dumb qw(:locale_h :libintl_h);
 use POSIX qw' setlocale ';
+use Path::Tiny qw( path );
 
 our @EXPORT = qw(
 
@@ -233,10 +234,8 @@ sub l_lang {
 # write dry: UTF-8 with LF line ends on every platform (:raw drops :crlf)
 sub wd {
 	return if $nowrite;
-	open my $fh, '>>:raw:encoding(UTF-8)', $dry
-	  or die 'cannot append to '.$dry.': '.$!;
-	print $fh join("\n",@_)."\n\n";
-	close $fh;
+	eval { path($dry)->append_utf8( join("\n",@_)."\n\n" ) };
+	die 'cannot append to '.$dry.': '.$! if $@;
 }
 
 # l(msgid,...)
