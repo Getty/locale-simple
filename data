@@ -1,0 +1,17 @@
+---
+class: standard
+completed: 2026-12-15T04:06:34Z
+created: 2026-12-15T03:58:27Z
+id: 32
+priority: high
+started: 2026-12-15T04:06:34Z
+status: done
+tags:
+- release
+title: Release only the ports that changed, on one version line
+updated: 2026-12-15T04:06:34Z
+---
+
+One version line for all six packages (the Perl version, tag vX.Y.0). A release publishes only the ports that changed since their last published version; a published port takes the version of that release, an unchanged one keeps its old number and jumps to the current one on its next change. Go and Packagist take every tag. Steps: publish-js.yml and publish-rust.yml skip the upload when js/ resp. rust/ is unchanged since the registry version; xbin/release.pl skips the PyPI bump and upload for an unchanged python/; CLAUDE.md, core skill and dist.ini describe the rule.
+
+2026-12-15 04:04 A-D built (publish-js, publish-rust, release.pl + t/72, docs). Review: changes requested (rust git-diff rc>1 path, npm view stderr mixing, docs for the skip case). Fixes running.
