@@ -1,0 +1,30 @@
+---
+claimed_at: 2026-12-15T21:17:02Z
+claimed_by: locale-simple
+class: standard
+completed: 2026-12-15T21:17:02Z
+created: 2026-12-15T20:44:20Z
+id: 34
+priority: high
+started: 2026-12-15T21:17:02Z
+status: done
+tags:
+- rust
+- msrv
+- dependencies
+- tests
+title: Rust-1.67-Lockfile-Kompatibilität wiederherstellen
+updated: 2026-12-15T21:17:02Z
+---
+
+Die verpflichtende Rust-1.67-Suite startet nicht: rust/Cargo.toml verspricht rust-version 1.67, rust/Cargo.lock pinnt jedoch itoa 1.0.18 mit Mindest-Rust 1.68. Root Cause reproduzieren, Abhängigkeitsauflösung und direkte Verursacher prüfen, minimalen test-first Fix in der Rust-Lane umsetzen und cargo test unter Rust 1.67 ohne Skips verifizieren. Separater Drift-Fund aus k33; keine API- oder Runtime-Verhaltensänderung beabsichtigt.
+
+2026-12-15 20:45 Read-only Root-Cause-Diagnose an locale-simple-rust-worker übergeben: reproduziert unter rustc/cargo 1.67.1, verfolgt itoa-Abhängigkeitskette und Lockfile-Historie und schlägt erst danach den minimalen test-first Fix vor. Noch keine Rust-Datei geändert.
+
+2026-12-15 21:02 Root Cause: kein Lockfile-Drift im versionierten Projekt. rust/Cargo.lock ist ignoriert/unversioniert. Policy seit 6214c00: Library-MSRV 1.67, Test-MSRV 1.71 wegen serde_json; CI nutzt stable. rust:1.67 cargo check --lib bereits grün. Abschließender Nachweis läuft: Library-Gate 1.67 und vollständige Tests 1.71 in offiziellen Containern. Voraussichtlich keine Codeänderung nötig.
+
+Root Cause bestätigt: versioniertes Projekt ist korrekt. rust/Cargo.lock ist ignoriert; Library-MSRV ist 1.67, Test-MSRV seit 6214c00 bewusst 1.71 wegen serde_json (xbin/run-sibling-tests.pl:26-27,45). Offizielle Container: rustc/cargo 1.67.1 cargo check --lib PASS ohne Warnungen; rustc/cargo 1.71.1 cargo test PASS, 25 Tests, 0 failed/ignored/skipped, keine Warnungen. Keine Dateiänderung nötig. Übergabe an unabhängigen Review der Policy-Evidenz.
+
+2026-12-15 21:12 Independent adjudication: NO CHANGE NEEDED. Versionierte Policy trennt Library-MSRV und Test-MSRV ausdrücklich: xbin/run-sibling-tests.pl:26-27 dokumentiert Rust 1.67 für die Crate und Rust 1.71 für serde_json-Tests; :45 erzwingt cargo >=1.71. .gitignore:5 ignoriert rust/Cargo.lock; git bestätigt untracked-ignored, also keine versionierte Lockfile-Drift. Offizielle read-only Container: rust:1.67 (rustc/cargo 1.67.1, Digest sha256:80b9716c...) cargo check --lib PASS, Exit 0, 0 Warnungen; rust:1.71 (rustc/cargo 1.71.1, Digest sha256:79ddef68...) cargo test PASS, 25/25, 0 failed/ignored/skipped, 0 Warnungen. Working Tree/Index/HEAD unverändert. Kein Rust-Fix erforderlich; Status bleibt review.
+
+2026-12-15 21:16 NO CHANGE NEEDED: Library-MSRV 1.67, Test-MSRV 1.71; both green.
