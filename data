@@ -1,0 +1,57 @@
+---
+claimed_at: 2026-12-15T21:19:19Z
+claimed_by: locale-simple
+class: standard
+completed: 2026-12-15T21:19:19Z
+created: 2026-12-15T17:04:20Z
+depends_on:
+- 34
+id: 33
+priority: high
+started: 2026-12-15T21:19:19Z
+status: done
+tags:
+- perl
+- dependencies
+- tests
+title: Perl-Abhängigkeiten auf Path::Tiny und JSON::MaybeXS migrieren
+updated: 2026-12-15T21:19:19Z
+---
+
+IO::All vollständig durch Path::Tiny ersetzen. JSON::PP vollständig durch JSON::MaybeXS ersetzen und sicherstellen, dass tatsächlich JSON::MaybeXS verwendet wird. Die zugehörigen Prereq-/Test-Anforderungen passend anheben. Änderungen minimal halten, relevante Tests ergänzen bzw. anpassen und die vollständige Perl-Suite sowie den Build verifizieren.
+
+2026-12-15 17:13 Read-only Audits abgeschlossen: IO::All wird direkt nur noch in t/21-dryrun.t verwendet; JSON::PP dagegen in Runtime, Release-Helfer, Tests und Binary-Prüfskripten. Um Path::Tiny wie gewünscht von TestRequires zu RuntimeRequires hochzuziehen, müssen zusätzlich die verbleibenden Runtime-open-Zugriffe in Locale::Simple.pm und PO2JSON.pm auf Path::Tiny umgestellt werden. Scraper-JSON muss beim XS-Backend das bestehende Byte-/UTF-8-Verhalten erhalten. Warte auf Freigabe dieser runtime-wirksamen Auslegung.
+
+2026-12-15 18:57 Kurzentwurf freigegeben. Spec: docs/superpowers/specs/2026-12-15-path-tiny-json-maybexs-design.md. Umsetzungsplan: docs/superpowers/plans/2026-12-15-path-tiny-json-maybexs.md. Geplant: test-first, danach Runtime, Release-Prereqs/Helfer, Binary, aktive Doku, unabhängiger Vollreview und erst dann lokaler Commit durch Release-Manager. Kein Push oder Release.
+
+2026-12-15 19:05 Task 1: Beginne die test-first Regressionen in den fünf im Brief abgegrenzten Perl-Testdateien; Red-Phase folgt vor Runtime-Änderungen.
+
+2026-12-15 19:12 Task 1: Fünf spezifizierte Regressionstests auf Path::Tiny und JSON::MaybeXS umgestellt. Red-Phase bestätigt: nur die neuen Runtime-Ladeassertions für Path::Tiny und JSON::MaybeXS schlagen fehl; die übrigen 355 Assertions sind grün, ohne Syntax- oder Importfehler. Keine Übergabe gemäß Brief, weitere Lanes stehen aus.
+
+2026-12-15 19:17 Task 1 task-scoped gate: Spec compliant. The five briefed test files alone changed; runtime-load snapshots in t/21-dryrun.t:8-17 and t/70-po2json.t:11-17 occur before the test's own imports, so the required red assertions exercise production loading. t/70-po2json.t:36-44 fixes canonical plain/pretty order, no-final-newline, and preserves error regressions; t/71-cli.t:197-198 preserves the non-ASCII UTF-8 case. JSON::MaybeXS is used without banning its JSON::PP backend. No Critical, Important, or Minor findings. Approved for Task 1 only. Tests were not rerun by explicit scope; reviewed reported red evidence instead. No card transition.
+
+2026-12-15 19:18 Task 2 gestartet: Brief und bindende Spec gelesen; prüfe jetzt die bestehende RED-Evidenz und die drei erlaubten lib/-Dateien.
+
+2026-12-15 19:23 Task 2 umgesetzt: nur lib/Locale/Simple.pm, lib/Locale/Simple/PO2JSON.pm und lib/Locale/Simple/Scraper.pm geändert. Path::Tiny/JSON::MaybeXS werden compile-time geladen; PO-Fehlergrenze, JSON canonical/pretty/Newline und Scraper latin1 erhalten. Die fünf Runtime-Tests sind grün (357 Tests).
+
+2026-12-15 19:25 Integration-Fix: t/out/scrape_00_out nach TEST_REGRESSION_GEN=1 aktualisiert. Der Diff enthält nur die durch den fünfzeiligen Task-1-Vorspann verursachten t/21-Quellzeilenverschiebungen (u. a. 76→81). prove -lv t/50-scrape.t: 9/9 grün; ursprünglicher Task-1-Ziellauf: 357/357 grün. Keine Übergabe.
+
+2026-12-15 19:41 Reviewfix-RED: t/21 hält jetzt den öffentlichen Dry-run-Schreibfehler für ein Verzeichnisziel fest. prove -lv t/21-dryrun.t scheitert ausschließlich an der neuen Assertion: aktueller Path::Tiny-Fehler 'Error open ... at ... line 237' statt 'cannot append ...'. t/out/scrape_00_out enthält nur die erwarteten t/21-Quellpositionsverschiebungen; prove -lv t/50-scrape.t: 9/9 grün. Keine Übergabe.
+
+2026-12-15 19:48 Fix Round 2 RED: t/21 erwartet jetzt die historische 'cannot append ... at .../Locale/Simple.pm line N.'-Endung. prove -lv t/21-dryrun.t scheitert ausschließlich an dieser Assertion, weil die aktuelle Fixfassung mit explizitem Newline keinen Perl-Ortssuffix enthält (15/16 sonst grün). Keine Zeilenzahl geändert, daher kein neues t/out-Update oder t/50-Lauf nötig. Keine Übergabe.
+
+Implementation Tasks 1–5 abgeschlossen und task-scoped review-clean. Kandidat enthält test-first Regressionen, Runtime, Prereqs/Release-Helfer, Binary-Packaging und aktive Dokumentation. Gezielte Läufe: 367 Runtime-Assertions, 49 Release-Assertions, vollständige Perl-Suite 561 Tests, podchecker, bash -n sowie realer PAR-Build/Verify mit 93 Modulen; keine Skips. Übergabe an unabhängigen Vollreview vor Commit.
+
+2026-12-15 20:22 Gesamtreview RED. Spec-Abweichung/Critical: scripts/build-binary.sh:11 lädt weiterhin -MIO::All. Das ist eine aktive Packaging-Anforderung, widerspricht der vollständigen Migration und lässt einen frischen Binary-Build nach cpanfile-Installation scheitern; der lokale Build war nur grün, weil IO::All bereits installiert ist. Fix zurück an locale-simple-binary-worker: -MIO::All durch -MPath::Tiny ersetzen, danach Negativsuche sowie Binary-Build/Verify neu laufen lassen. Checks: git diff --check PASS; prove -lr t/ PASS (25 Dateien/561 Tests, keine Skips); dzil build PASS, META mit JSON::MaybeXS 1.001000 und Path::Tiny 0.060, ohne alte Prereqs; Python PASS; JS PASS (171, 0 skipped); PHP SKIPPED (composer fehlt); Go SKIPPED (go fehlt); Rust SKIPPED (cargo fehlt); bash -n und PAR build/verify PASS (93 Module). Erlaubte Altwort-Hits: Backend-Erklärung, historische Changes, Spec/Plan/Review-Records; einziger aktiver Fehler ist scripts/build-binary.sh:11. Declined to judge: leer. Assessment: Ready for commit: No; nach Fix und vollständigem Re-Review in einer Umgebung mit Composer/Go/Cargo erneut vorlegen.
+
+2026-12-15 20:25 Fixwelle gestartet: Binary-Preflight ersetzt verbliebenes -MIO::All durch -MPath::Tiny. Danach werden PAR-Build/Verify erneut ausgeführt und die drei auf dem Host fehlenden PHP-/Go-/Rust-Suites containerisiert nachgeholt; anschließend vollständiger Re-Review.
+
+Final-review Fixwelle umgesetzt: scripts/build-binary.sh lädt nun -MPath::Tiny statt -MIO::All. git diff --check und bash -n grün; aktive Altverwendungs-Suche sauber; realer PAR-Build/Verify grün (93 Module), Path::Tiny und JSON::MaybeXS im Archiv, keine Skips. Übergabe an scoped Re-Review plus containerisierte PHP-/Go-/Rust-Nachtests.
+
+2026-12-15 20:42 Scoped Re-Review RED. Finding 1 ADDRESSED: scripts/build-binary.sh:11 nutzt jetzt -MPath::Tiny und -MJSON::MaybeXS; kein aktives IO::All/direct JSON::PP mehr. Fixdelta hat keine neuen Critical/Important-Probleme. git diff --check, bash -n, Altverwendungs-Suche und realer PAR-Build/Verify grün (93 Module; Path::Tiny/JSON::MaybeXS im Archiv). Container: composer:2, Composer 2.11.3/PHP 8.5.13 — 108 Tests, 372 Assertions, 0 Skips, PASS; golang:1.21, Go 1.21.13 — 23 Top-Level + 15 Subtests, 0 Skips, PASS; rust:1.67, rustc/cargo 1.67.1 — FAIL vor Tests (Exit 101): rust/Cargo.lock pinnt itoa 1.0.18, das rustc >=1.68 verlangt, während rust/Cargo.toml rust-version=1.67 verspricht. Frühere Perl/Python/JS/dzil-Gates bleiben grün; Working Tree/Index/HEAD unverändert. Assessment: Ready for commit: No. Rust-MSRV/Lockfile-Befund zurück an locale-simple-rust-worker, danach Re-Review.
+
+2026-12-15 20:44 Separater Drift-Fund als k34 angelegt und gestartet. k33 bleibt im Review blockiert, bis k34 unter Rust 1.67 grün committed ist und der k33-Re-Review die Rust-Suite erneut bestätigt.
+
+2026-12-15 21:13 Final adjudication GREEN. Binary-Finding bleibt ADDRESSED: scripts/build-binary.sh:11 nutzt Path::Tiny/JSON::MaybeXS; Negativsuche, bash -n und PAR Build/Verify (93 Module) grün. Frühere Gates: Perl 561 ohne Skips, Python PASS, JS 171/171 ohne Skips, dzil build PASS. Container: PHP 108 Tests/372 Assertions PASS, Go 23 Top-Level + 15 Subtests PASS. Rust-Policy korrigiert bewertet: Library-MSRV 1.67 und Test-MSRV 1.71 sind versioniert getrennt; rust/Cargo.lock ist ignoriert. Unabhängig: rust:1.67 cargo check --lib PASS ohne Warnungen; rust:1.71 cargo test 25/25 PASS, 0 failed/ignored/skipped, keine Warnungen. Keine neue Drift, keine Skips, Working Tree/Index/HEAD unverändert. Assessment: Ready for commit: Yes. Status bleibt review; bestehenden Blocker gemäß Auftrag nicht verändert.
+
+2026-12-15 21:19 Committed 30e2bf3: Use Path::Tiny and JSON::MaybeXS in Perl tooling.
