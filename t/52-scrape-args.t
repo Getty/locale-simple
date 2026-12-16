@@ -177,7 +177,7 @@ sub scrape_entries {
     my ($file) = @_;
 
     my ($out) = capture {
-        scrape( '--only', "arg-fixtures/\Q$file\E", '--output', 'perl' );
+        scrape( '--only', "^t/data/arg-fixtures/\Q$file\E", '--output', 'perl' );
     };
 
     my $VAR1;
