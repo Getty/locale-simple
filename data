@@ -1,0 +1,30 @@
+---
+claimed_at: 2026-12-16T20:21:48Z
+claimed_by: locale-simple
+class: standard
+completed: 2026-12-16T20:22:11Z
+created: 2026-12-16T20:06:02Z
+id: 38
+priority: low
+started: 2026-12-16T20:12:52Z
+status: done
+tags:
+- perl
+- tests
+title: 't/52, t/55: pin the argument order of the lnp pattern'
+updated: 2026-12-16T20:22:16Z
+---
+
+Found by the reviewer of k37. t/52 and t/55 do not pin the argument order of the lnp pattern: swapping tr_token and context_id in lib/Locale/Simple/Scraper/Parser.pm:184 goes unnoticed by the suite. Add a fixture and assertion that fails on the swap. Lane: locale-simple-test-writer.
+
+t/52: new block pins context-before-msgid order of lnp/lp/ldnp via the 'Expected context id' vs 'Expected translation token' report of skipped calls (entries cannot show it; Scraper.pm maps by position). Mutation (swap at Parser.pm:184, scratch copy): t/52 red on the lnp case, was green before; t/50 red only by scraping the mutated source line. prove -lr t/ green, no references changed.
+
+2026-12-16 20:17 REVIEW k38: SEND BACK to locale-simple-test-writer. Spec: only t/52 changed, scraper untouched, no t/out change (ok). Mutation (scratch worktree, swap at Parser.pm lnp): t/52 red tests 8-9; swapping lp and ldnp also red (10-13): the new tests do pin the order. BLOCKER: prove -lr t/ is RED, also with a temporary Locale-Simple-9.999/t/data (removed again): t/50-scrape.t test 2 'err matches' fails, 26 files/614 tests, 1 failed file. Cause: the scraper scrapes t/52 itself and the new block's source text (the 'lnp(notConstantCtx' strings in the like-table, comments) adds ~66 lines to t/out/scrape_00_err; on clean HEAD t/50 is green. The card claim 'prove -lr t/ green, no references changed' does not hold. Fix: reword the t/52 block so the scraper finds no call (e.g. build the names with lc/join or avoid 'name(' in literals), or regenerate t/out deliberately and justify. Nothing skipped. Rerun needed after the fix.
+
+2026-12-16 20:17 Follow-up: first version tripped t/50 (scraper finds helper names in t/52 source); reworked so names are written backwards. prove -lr t/ green (26 files, 614 tests); mutant still red on the two lnp cases (tests 8-9).
+
+2026-12-16 20:19 Rework for the t/50 blocker: t/52 block writes the helper names backwards (reverse) so the scraper finds no call in t/52 source. Verified: prove -lr t/ green (26 files, 614 tests), also with a temporary Locale-Simple-9.999/t/data (removed again); no t/out change. Mutation (lnp tr_token/context_id swapped at Parser.pm:184, scratch copy outside the repo): t/52 red, tests 8-9.
+
+2026-12-16 20:21 REVIEW k38 (round 2): APPROVE. Spec: only t/52 changed (+39 lines), scraper untouched, no t/out change (git status: only t/52 modified). Quality: no blocker. Why round 1 differed: I reviewed the first version of the block, which still had the helper names spelled out in its source; t/50 scrapes t/52 itself and so picked those up. The tree now holds the reworked version (names built with reverse), which the scraper does not see. Checks: prove -lr t/ PASS (26 files, 614 tests); again PASS with a temporary Locale-Simple-9.999/t/data in the repo root (removed, tree clean). Mutation in a scratch copy outside the repo (lnp tr_token/context_id swapped at Parser.pm:184): t/52 red, tests 8-9. Nothing skipped. Only the Perl suite was run: change is test-only on the Perl scraper, no other runtime touched. Nit: the like-table in t/52 is not tidied to the file's alignment style. Ready for release-manager.
+
+2026-12-16 20:22 Committed as 374b336
