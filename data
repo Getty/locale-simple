@@ -1,0 +1,32 @@
+---
+claimed_at: 2026-12-16T20:05:25Z
+claimed_by: locale-simple
+class: standard
+completed: 2026-12-16T20:05:48Z
+created: 2026-12-16T01:48:17Z
+id: 37
+priority: low
+started: 2026-12-16T19:59:08Z
+status: done
+tags:
+- perl
+- tests
+title: t/52, t/54, t/55 count a leftover dzil build dir twice
+updated: 2026-12-16T20:05:56Z
+---
+
+prove -lr t/ fails t/52-scrape-args.t, t/54-scrape-escapes.t and t/55-scrape-literals.t when the checkout still holds a dzil build dir (Locale-Simple-<version>/) from an earlier `dzil build`. Every msgid then shows up twice ("every call is extracted once").
+
+Cause: the helpers call scrape with `--only arg-fixtures/<file>` (and the matching escape and literal patterns) from the repo root. The scraper walks the whole checkout, so the copy at Locale-Simple-<version>/t/data/arg-fixtures/ matches the pattern as well. A clean worktree at HEAD passes.
+
+Fix: have the tests scrape only t/data, for example by chdir into t/data or by anchoring the --only pattern to ^t/data/. The scraper itself stays as it is. Found while reviewing k35 and k36.
+
+Lane: locale-simple-test-writer.
+
+2026-12-16 20:03 Done: --only patterns in t/52, t/54, t/55 anchored to ^t/data/<fixtures>/ (paths are cwd-relative in the scraper). Reproduced with a copied Locale-Simple-9.999/t/data (t/52,54,55 red), after fix prove -lr t/ green with build dir (26 files, 608 tests) and without it (PASS). Temp build dir removed.
+
+2026-12-16 20:05 Review: APPROVE. Diff = only t/52, t/54, t/55 (4 anchored --only patterns), scraper unchanged. prove -lr t/ PASS (26 files, 608 tests) without and with a copied Locale-Simple-9.999/t/data (removed after). Mutation in a scratch copy: patterns unanchored + build dir -> t/52,54,55 red; anchor with wrong fixture dir -> red; anchored tests stay sensitive. No skips on the Perl suite; the other five suites are not in scope (no runtime touched) and were not run.
+
+2026-12-16 20:05 Review correction: one extra logic mutation (swapped tr_token/context_id in the lnp pattern, Parser.pm:184, scratch copy) was NOT caught by t/52 or t/55. That is a pre-existing coverage gap in lnp, outside k37; the anchor itself was shown to bite (wrong fixture dir -> red). Verdict unchanged: approve.
+
+2026-12-16 20:05 Committed as ed10796.
