@@ -1,0 +1,37 @@
+---
+class: standard
+completed: 2026-12-16T02:03:06Z
+created: 2026-12-15T23:46:21Z
+id: 36
+priority: low
+started: 2026-12-16T01:46:18Z
+status: done
+tags:
+- perl
+- tests
+- cpantesters
+- solaris
+title: 't/72: fake tools see ENV=$HOME/.kshrc under Solaris ksh93'
+updated: 2026-12-16T02:03:13Z
+---
+
+CPAN Testers 0.201, solaris 2.11 perl 5.44.0 (report ecd7605e-f84f-11f1-baa5-d1ea7d1a798d): t/72-release-pypi.t fails tests 5 and 15 ("the child sh gets no ENV or BASH_ENV start file", "python runs without an ENV or BASH_ENV start file"). The fakes print ENV=[<tmp HOME>/.kshrc] BASH_ENV=[unset].
+
+The test deletes ENV and BASH_ENV, and xbin/release.pl runs twine and python with list-form system, so no shell sits between them. The fake scripts are #!/bin/sh, which is ksh93 on Solaris, and ksh93 sets ENV to $HOME/.kshrc on its own. So the fake reads its own shell default: the release code is fine, and the test reports a false failure.
+
+Fix in the test: check the environment the fake process received instead of a shell variable, for example with `env | grep ^ENV=` or by having the fake run perl to print $ENV{ENV}, so the shell default does not count. Do not touch release.pl.
+
+Lane: locale-simple-test-writer.
+
+t/72: the fakes now ask env(1) (env | sed for ^ENV= / ^BASH_ENV=) and print 'env: [..]'; tests 5 and 15 expect '[]'. Mutation check: not deleting ENV in release() made tests 5 and 15 fail; reverted. prove -lr t/72 green. Not run on Solaris.
+
+2026-12-16 01:53 Review started by locale-simple-reviewer.
+
+2026-12-16 01:58 Review (locale-simple-reviewer): APPROVE.
+Spec: compliant. Only t/72-release-pypi.t changed; xbin/release.pl untouched. The fakes read ENV and BASH_ENV from env(1) instead of the shell variables. Tests 5 and 15 expect an empty list.
+Claim holds: a mutant that leaves ENV in place in release() fails tests 5 and 15, and so does a mutant that leaves BASH_ENV in place. prove -lr t/ in a clean worktree: PASS (t/72 included).
+Portability: the script line start=$(env | sed -n -e '/^ENV=/p' -e '/^BASH_ENV=/p' | tr '\n' ' ') gives [] under /bin/sh (dash), busybox ash and bash with no ENV. It gives [] with an unexported ENV shell variable too, which is the ksh93 case. With both exported it gives [ENV=/a BASH_ENV=/b ]. It uses only POSIX env, sed -n -e, tr and $(...), all present on the FreeBSD/NetBSD/OpenBSD sh, macOS, Haiku (bash) and Solaris 11 (ksh93) /bin/sh. The pass case [] does not depend on tr: tr only formats the failure text. Not verified on a real ksh93 (none here). The fix assumes ksh93 does not export its default ENV, which is how ksh93 treats non-imported variables. The next Solaris smoker report confirms it.
+Nit: $(...) does not exist in the Solaris 10 legacy Bourne /bin/sh. Backticks would also work there, but Solaris 10 smokers are rare.
+For the commit: a Changes entry is optional (test-only fix, nothing user-visible).
+
+2026-12-16 02:03 Committed 8dd6ac2
