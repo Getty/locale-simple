@@ -1,0 +1,49 @@
+---
+class: standard
+completed: 2026-12-16T02:03:19Z
+created: 2026-12-15T23:46:16Z
+id: 35
+priority: medium
+started: 2026-12-16T01:46:10Z
+status: done
+tags:
+- perl
+- cpantesters
+- windows
+- parity
+title: 'Perl sprintf: %e/%g show a three-digit exponent on old Windows perls'
+updated: 2026-12-16T02:03:26Z
+---
+
+CPAN Testers 0.201, MSWin32 perl 5.24.4 (report 8f73cebc-f84e-11f1-b59d-afd8706e1fd2): t/25-sprintf.t and t/25-sprintf-small-iv.t fail 4 cases each from t/data/sprintf.json.
+
+got 1.234500e+003, want 1.234500e+03 (%e); 1.2e-004 (%.1e); 1.234500E+003 (%E); 0.0001 1E-010 (%g %G).
+
+Cause: Locale::Simple::_sprintf hands e/E/g/G to CORE::sprintf, and an MSVCRT-based Windows perl prints at least three exponent digits. MSWin32 5.32.1 and 5.42.3 pass. The other five ports print two digits, so this is a parity bug in the runtime, not a test problem: normalise the exponent to at least two digits for e/E/g/G (keep width/padding right), and keep the shared fixture as it is.
+
+Lane: locale-simple-worker (runtime).
+
+2026-12-16 01:52 Cause confirmed: _placeholder hands e/E/g/G to CORE::sprintf, MSVCRT writes >=3 exponent digits. Fix: new internal Locale::Simple::_exponent(text, conversion, flags, size) drops the zeros in front of the last two exponent digits (e+308 stays) and grows the padding by the dropped digits (spaces after with -, zeros after the sign with 0, spaces in front otherwise). Called on the CORE::sprintf result in the plain path (with the * width value) and on the unpadded body in the '<char> pad path. Returns its input untouched unless a digit was dropped, so two-digit platforms are unaffected. Regression test t/25-sprintf-exponent.t feeds CRT-style input; fails without the fix. Also found: an ignored dzil build dir Locale-Simple-0.202/ (2026-12-15 21:16) in the shared tree makes t/52, t/54, t/55 see every fixture twice and fail there; they pass in a clean worktree. mo-reader.md sec. 5 does not state the two-digit exponent explicitly (doc-writer lane).
+
+2026-12-16 01:52 Ready for review. Changed: lib/Locale/Simple.pm (_exponent helper, two call sites in _placeholder), new t/25-sprintf-exponent.t (38 tests: CRT rows incl. width, 0, -, * width, %g exponent form, e+308; a grid over flags/width/precision checking helper(CRT form) == two-digit CORE::sprintf; placeholder wiring incl. '<char> pad), t/out/scrape_00_err regenerated (new test file's expected scraper noise only). Verified: new test fails with HEAD lib (no _exponent) and with an identity _exponent (29/38 fail); prove -lr t/ in a clean worktree of HEAD + this change: 26 files, 599 tests, PASS. In the shared tree t/52/54/55 fail only because of the ignored Locale-Simple-0.202/ build dir. Fixture t/data/sprintf.json unchanged. Other five ports already print two digits: no sibling drift.
+
+2026-12-16 01:53 Review started by locale-simple-reviewer.
+
+2026-12-16 01:57 Review (locale-simple-reviewer): SEND BACK to locale-simple-worker, one test fix; the runtime change itself is approved.
+Spec: compliant. _exponent drops only zeros in front of the last two exponent digits (e+308 stays), only for e E g G, returns its input untouched otherwise. t/data/sprintf.json unchanged. Parity: no drift, Python/JS/Go/Rust format themselves and PHP pads to two digits on purpose (php/src/Simple.php:489).
+Verified: (1) prove -lr t/ in a clean worktree of HEAD + the 4 candidate files: 26 files, 599 tests, PASS. (2) Fake MSVCRT: a copy of Simple.pm whose two CORE::sprintf calls in _placeholder write 3 exponent digits. With HEAD, t/25-sprintf.t and t/25-sprintf-small-iv.t fail exactly the 4 cases of the CPAN Testers report; with the candidate both pass. (3) Grid of 72000 formats through l(): e E g G x flags (- 0 + space # and combinations, '<char> pads) x width (none, 1..20, * with 0/13/20/-14/-20) x precision (none, .0 .1 .10 .*) x values (1234.5, 1e-10, 1e100, 1e300, 0, strings) x N$ position. Candidate under the fake CRT == real two-digit output everywhere. On this two-digit perl the candidate prints the same as HEAD everywhere, warning count the same.
+Should-fix (the reason for the send-back): the wiring block t/25-sprintf-exponent.t:91-121 cannot fail when a call site goes. Mutants that drop _exponent from the plain path (lib/Locale/Simple.pm:128) or from the '<char> path (:135) both PASS the whole test file, because on a two-digit perl the override never runs and the plain output already equals the expected value. Make the override's use visible, e.g. count in the override how often a %crt key came in and assert it for each placeholder row (or ok( $hit ) per row). Other mutants are caught: * width ignored (2 fail), zeros before the sign (4), - ignored (5), third digit kept (1), conversion check dropped (1).
+For the commit (release-manager): git add t/25-sprintf-exponent.t. dzil build without it ships no t/25-sprintf-exponent.t (checked in the scratch build). Changes entry needed (user-visible: e E g G show two exponent digits on MSVCRT Windows perls too). Doc note already on the card: mo-reader.md sec. 5 does not state the two-digit exponent (doc-writer lane).
+
+2026-12-16 02:00 Test fix done, lib/Locale/Simple.pm unchanged since review. t/25-sprintf-exponent.t wiring block: the fake _exponent counts how often it gets a text from its CRT table; each of the 9 rows asserts the output and hits == 1 (plain path: %e, %G, %15e, %-15e, %015e, %*e 15/-15; '<char> path: %'*15e, %-'*15e). The block is a SKIP on a perl that writes three exponent digits itself (there the table never matches; t/25-sprintf.t covers the real path). Mutants, run on copies of Simple.pm via -I: _exponent dropped from the plain path (:128) -> 7 fail (tests 30-42 even); dropped from the '<char> path (:135) -> 2 fail (44, 46). Unmutated: 47 tests PASS. prove -lr t/ in a clean worktree of HEAD + lib/Locale/Simple.pm, t/25-sprintf-exponent.t, t/out/scrape_00_err: 26 files, 608 tests, PASS. Shared tree still has Locale-Simple-0.202/ (k37).
+
+2026-12-16 02:00 Re-review started by locale-simple-reviewer.
+
+2026-12-16 02:02 Re-review (locale-simple-reviewer): APPROVE. Only t/25-sprintf-exponent.t changed since the first review. lib/Locale/Simple.pm and t/out/scrape_00_err are byte-identical to the reviewed versions.
+Should-fix resolved: the fake _exponent counts its three-digit-table hits, and every one of the 9 placeholder rows asserts hits == 1. Mutants on copies of Simple.pm via -I: _exponent dropped at :128 -> 7/47 fail (tests 30-42 even); dropped at :135 -> 2/47 fail (44, 46); * width ignored -> 2 fail (39, 41). Unmutated: 47 PASS.
+Skip condition: CORE::sprintf('%e', 1) eq '1.000000e+00' does not hide the block on a normal perl. The test has no 'use locale', so the radix stays '.' even with LC_ALL/LC_NUMERIC=de_DE (checked: the block ran, 0 skips). Only a perl that writes three digits skips it, and there t/25-sprintf.t covers the real path.
+Nit: skip '...', 1 announces 1 test for an 18-test block. This is harmless under done_testing.
+prove -lr t/ in a clean worktree of HEAD + the 4 candidate files (k36 t/72 included): 26 files, 608 tests, PASS. Worktree removed without --force.
+Still for the commit: git add t/25-sprintf-exponent.t, and a Changes entry.
+
+2026-12-16 02:03 Committed 897dda9
