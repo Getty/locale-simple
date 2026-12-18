@@ -1,6 +1,6 @@
 package Locale::Simple::CLI;
 # ABSTRACT: Command line interface behind the locale-simple command
-our $VERSION = '0.202';
+our $VERSION = '0.203';
 
 use strict;
 use warnings;

@@ -1,6 +1,6 @@
 package Locale::Simple;
 # ABSTRACT: Short gettext helpers with one API for Perl, Python, JavaScript, PHP, Go and Rust
-our $VERSION = '0.202';
+our $VERSION = '0.203';
 use strict;
 use warnings;
 
